@@ -1,0 +1,57 @@
+---
+description: Server action conventions — "use server" patterns, error handling, auth context
+globs: "**/*.server.ts"
+alwaysApply: false
+---
+
+# Server Action Conventions
+
+## File Structure
+
+Server actions live in `*.server.ts` files, always with `"use server"` at the top.
+
+## Pattern
+
+```typescript
+"use server";
+
+import { db, tableName } from "@zaher/db";
+import { handleServerActionError } from "@zaher/libs";
+import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { getAuthenticatedContext } from "@/actions";
+import { type FormValues, formSchema } from "./<feature>-form.dto";
+
+export async function addFeatureAction({
+  formData,
+  storeId,
+}: {
+  formData: FormValues;
+  storeId: string;
+}) {
+  try {
+    const validatedFields = formSchema.parse(formData);
+    const { user } = await getAuthenticatedContext();
+
+    await db.insert(tableName).values({
+      ...validatedFields,
+      storeId,
+      userId: user.id,
+    });
+
+    return { data: null, success: true, error: null };
+  } catch (error) {
+    return handleServerActionError(error);
+  }
+}
+```
+
+## Rules
+
+1. Always validate input with `schema.parse()` — never trust the client
+2. Always get user context via `getAuthenticatedContext()` (dashboard) or `createSupabaseServerClient()` (admin)
+3. Use `db.transaction()` when writing to multiple tables
+4. Return shape: `{ data: T | null, success: boolean, error: string | null }`
+5. Wrap the entire body in try/catch, return `handleServerActionError(error)` in catch
+6. Call `revalidatePath()` after mutations that affect displayed data
+7. Never throw from server actions — always return the error shape so the client can handle it gracefully

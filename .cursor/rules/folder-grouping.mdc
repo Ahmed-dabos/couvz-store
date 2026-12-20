@@ -1,0 +1,39 @@
+---
+description: Folder grouping convention for feature forms and components in the dashboard layouts
+globs: apps/dashboard/layouts/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Folder Grouping Convention
+
+When creating a feature form or component group (e.g. a form with its server action and DTO), always group related files in a dedicated subfolder named after the feature.
+
+## Structure
+
+```
+feature-name/
+  feature-name.tsx          # Client component
+  feature-name.server.ts    # Server actions
+  feature-name.dto.ts       # Zod schemas & types (if needed)
+```
+
+## Rules
+
+- Name the folder in kebab-case matching the feature: `domain-form/`, `metatag-form/`, etc.
+- The main component file mirrors the folder name: `domain-form/domain-form.tsx`
+- Server actions live next to their form: `domain-form/domain-form.server.ts`
+- **No barrel exports** — never create `index.ts` files that re-export. Import directly from the file: `import { MyForm } from "./feature-name/feature-name"`
+- Never leave related `.tsx` + `.server.ts` files as loose siblings in the parent directory; group them.
+
+## Example
+
+```
+domain-settings/
+  domain-form/
+    domain-form.tsx
+    domain-form.server.ts
+    domain-form.dto.ts
+  metatag-form/
+    metatag-form.tsx
+    metatag-form.server.ts
+```

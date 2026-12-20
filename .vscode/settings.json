@@ -1,0 +1,11 @@
+{
+  "tailwindCSS.experimental.configFile": "app/globals.css",
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "editor.defaultFormatter": "biomejs.biome",
+  "emmet.showExpandedAbbreviation": "always",
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.action.useSortedAttributes.biome": "explicit",
+    "source.fixAll.biome": "explicit"
+  }
+}

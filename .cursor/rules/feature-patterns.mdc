@@ -1,0 +1,281 @@
+---
+description: Feature/page folder conventions — file naming, chunks, client, server, components structure
+globs: "**/layouts/**"
+alwaysApply: false
+---
+
+# Feature Folder Conventions
+
+Every feature lives under `layouts/<domain>/` with a consistent set of sibling files. Route pages in `app/` are thin wrappers that import from layouts.
+
+## File Naming Convention
+
+```
+layouts/<domain>/
+  ├── <feature>.page.tsx          # Page entry — async server component, composes chunks
+  ├── <feature>.chunks.tsx        # UI slices — server sections OR client interactive blocks
+  ├── <feature>.client.tsx        # "use client" only — hooks, actions, interactive pieces
+  ├── <feature>.server.ts         # "use server" — data fetching + mutations
+  ├── <feature>.types.ts          # TypeScript types for the feature
+  ├── <feature>.constants.ts(x)   # Static maps, status configs, labels
+  ├── <feature>.dto.ts            # Zod schema + inferred type (for forms)
+  ├── <feature>.libs.tsx          # Form submit bridge with toast logic
+  ├── <feature>.store.ts          # Zustand store (when needed)
+  ├── <feature>.assets.tsx        # Icons/illustrations as components
+  ├── <feature>.skeleton.tsx      # Loading skeletons
+  ├── components/                 # Feature-local components (when chunks grow too large)
+  ├── columns/                    # Table column defs (for list features)
+  └── (no barrel index.ts — import directly from each file)
+```
+
+Not every file is required — use only what the feature needs.
+
+## Core File Roles
+
+### `*.page.tsx` — Page Entry
+
+Async server component. Fetches top-level data, sets up `Suspense` boundaries, composes chunks:
+
+```typescript
+import { Suspense } from "react";
+import { CollectionsList } from "./collections.chunks";
+import { getCollection } from "./collections.server";
+
+export async function CollectionsPage({ searchParams, storeId }) {
+  const t = await getTranslations("collections");
+  return (
+    <div>
+      <Suspense fallback={<Skeleton />}>
+        <CollectionsList searchParams={searchParams} t={t} storeId={storeId} />
+      </Suspense>
+    </div>
+  );
+}
+```
+
+### `*.chunks.tsx` — UI Slices
+
+Exports named sections of the page. Can be **server or client** — check for `"use client"` directive:
+
+- **Server chunks:** Async functions that fetch data and render markup. Import client pieces from `*.client.tsx` for interactive parts.
+- **Client chunks:** `"use client"` at top — tables with TanStack, paginated lists, filter UIs, etc.
+
+```typescript
+// Server chunk — imports client piece for interactive cells
+import { TableActions } from "./collections.client";
+import { getCollections } from "./collections.server";
+
+export async function CollectionsList({ searchParams, t, storeId }) {
+  const data = await getCollections({ searchParams, storeId });
+  return <TableWrapper>...</TableWrapper>;
+}
+```
+
+### `*.client.tsx` — Client-Only Code
+
+Always `"use client"`. Contains hooks, event handlers, confirm dialogs, menus, row actions. Imported by chunks or pages:
+
+```typescript
+"use client";
+import useConfirmDialog from "@/hooks/use-confirmation-dialog";
+import { deleteCollectionAction } from "./collections.server";
+
+export function TableActions({ id, slug }) {
+  const { confirm } = useConfirmDialog();
+  // ...
+}
+```
+
+### `*.server.ts` — Server Data + Actions
+
+`"use server"` directive. Handles both reads and writes:
+
+```typescript
+"use server";
+import { db, collections } from "@zaher/db";
+import { handleServerActionError } from "@zaher/libs";
+
+export async function getCollections({ searchParams, storeId }) { ... }
+export async function deleteCollectionAction(id: string) { ... }
+```
+
+### `components/` — Feature-Local Components
+
+When a chunk or section grows too large, extract it into `components/` inside the feature folder. Each component can have its own `.chunks.tsx`, `.client.tsx`, `.server.ts` siblings:
+
+```
+layouts/orders/single-order/
+  ├── single-order.page.tsx
+  ├── single-order.server.ts
+  └── components/
+      ├── order-customer.tsx
+      ├── order-products.tsx
+      ├── order-details/
+      │   ├── order-details.tsx
+      │   ├── order-details.chunks.tsx
+      │   └── order-details.server.ts
+      └── index.ts
+```
+
+## Feature Type Examples
+
+### List Feature
+```
+layouts/collections/
+  ├── collections.page.tsx       # Async page, Suspense
+  ├── collections.chunks.tsx     # Server: table with rows
+  ├── collections.client.tsx     # Client: row actions, delete confirm
+  ├── collections.server.ts      # getCollections, deleteCollectionAction
+  └── index.ts
+```
+
+### List + Detail Feature
+
+When a feature has both a **list page** and a **single/detail page**, the detail page gets its own `*.page.tsx` file — never inline the detail UI into `chunks.tsx` or the route page.
+
+Two patterns depending on complexity:
+
+**Subfolder** (when detail page has its own chunks, server, lib):
+```
+layouts/main/blogs/
+  ├── blogs.page.tsx             # List page
+  ├── blogs.chunks.tsx           # BlogCard (list UI)
+  └── single-blog/
+      ├── single-blog.page.tsx   # Detail page (SingleBlogPage)
+      ├── single-blog.chunks.tsx # BlogHeader, BlogNavigation, etc.
+      ├── single-blog.server.ts  # getSingleBlogWithNavigation
+      └── single-blog.lib.ts    # TOC processing, JSON-LD helpers
+```
+
+**Sibling file** (when detail page is simpler):
+```
+layouts/main/changelog/
+  ├── changelog.page.tsx             # List page (ChangeLogPage)
+  ├── changelog.chunks.tsx           # ChangeLogCard (list UI)
+  ├── changelog.server.ts            # getChangelogs, getSingleChangeLogWithNavigation
+  └── single-changelog.page.tsx      # Detail page (SingleChangeLogPage)
+```
+
+The route page in `app/` stays thin in both cases:
+```typescript
+import { SingleChangeLogPage, getSingleChangeLogWithNavigation } from "@/layouts";
+
+export default async function SingleChangeLog(props: PageProps) {
+  const { changeLog, nextLog, prevLog } = await cachedSingleChangeLog(slug);
+  if (!changeLog) notFound();
+  return (
+    <div className="bg-white">
+      <SingleChangeLogPage changeLog={changeLog} nextLog={nextLog} prevLog={prevLog} />
+    </div>
+  );
+}
+```
+
+### Form Feature (see form-patterns rule for details)
+```
+layouts/collections/collection-form/
+  ├── collection-form.dto.ts
+  ├── collection-form.constants.ts
+  ├── collection-form.tsx
+  ├── collection-form.libs.tsx
+  └── collection-form.server.ts
+```
+
+### Detail/View Feature
+```
+layouts/orders/single-order/
+  ├── single-order.page.tsx
+  ├── single-order.chunks.tsx
+  ├── single-order.server.ts
+  └── components/              # Sections extracted as components
+```
+
+### Settings Feature
+```
+layouts/settings/plan-settings/
+  ├── plan-settings.tsx          # Async page layout
+  ├── plan-settings.chunks.tsx   # Server sections (PlanInfoChunk, InvoicesChunk)
+  ├── plan-settings.client.tsx   # Toggles, downloads, countdowns
+  └── plan-settings.server.ts
+```
+
+## Auxiliary File Conventions
+
+### `*.types.ts` — Feature Types
+
+Pure TypeScript types/interfaces scoped to the feature. No runtime code, no directives:
+
+```typescript
+export interface SidebarLinkProps {
+  Icon?: React.ComponentType<any>;
+  label: string;
+  href: string;
+  sublinks?: SidebarLinkProps[];
+}
+```
+
+### `*.constants.ts(x)` — Static Config
+
+Static maps, status-to-style mappings, labels, config objects. Use `.tsx` when JSX is embedded (e.g. icons in a status map):
+
+```typescript
+export const ORDER_STATUSES = {
+  pending: { label: "Pending", color: "yellow" },
+  completed: { label: "Completed", color: "green" },
+  cancelled: { label: "Cancelled", color: "red" },
+} as const;
+```
+
+### `*.dto.ts` — Schemas
+
+Zod schemas + inferred types for form validation and server action input parsing:
+
+```typescript
+import { z } from "zod";
+export const featureSchema = z.object({ name: z.string().min(3) });
+export type FeatureFormValues = z.infer<typeof featureSchema>;
+```
+
+### `*.libs.tsx` / `*.lib.ts` — Helpers
+
+- `*.libs.tsx` — React-aware helpers, typically the form submit bridge with toast logic
+- `*.lib.ts` — Pure utility helpers scoped to the feature (no React)
+
+### `*.store.ts` — Client State (Zustand)
+
+Feature-scoped Zustand stores for complex client state (builder, checkout, ticket editing):
+
+```typescript
+import { create } from "zustand";
+export const useCheckoutStore = create((set) => ({ ... }));
+```
+
+### `*.context.tsx` — React Context
+
+Feature-scoped context when multiple client components need shared state (e.g. admin products table):
+
+```typescript
+"use client";
+import { createContext, useContext } from "react";
+export const ProductsTableContext = createContext<...>(null);
+export const useProductsTable = () => useContext(ProductsTableContext);
+```
+
+### `*.assets.tsx` — Icons / Visuals
+
+Feature-specific icons or illustrations as React components.
+
+### `*.skeleton.tsx` — Loading States
+
+Skeleton placeholders for `Suspense` fallbacks, scoped to the feature.
+
+## Rules
+
+1. **Keep `app/` route pages thin** — just import and render from `layouts/`
+2. **Server by default** — only add `"use client"` where hooks/interactivity require it
+3. **`.client.tsx` is always client**, `.chunks.tsx` can be either — check the directive
+4. **Split into `components/`** when a chunk outgrows a single file
+5. **Name exports descriptively** — `CollectionsList`, `TableActions`, `PlanInfoChunk`, not generic names
+6. **No barrel exports** — import directly from the specific file, never create `index.ts` barrels
+7. **Auxiliary files** use the feature name as prefix: `orders.types.ts`, `orders.constants.tsx`, `orders.store.ts`
+8. **Detail pages get their own `*.page.tsx`** — never put a detail/single page view inside `chunks.tsx` or the route file. Use `single-<feature>.page.tsx` as a sibling or in a subfolder

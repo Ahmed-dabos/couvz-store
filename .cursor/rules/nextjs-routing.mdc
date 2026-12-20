@@ -1,0 +1,93 @@
+---
+description: Next.js App Router conventions — routing, layouts, route groups, dynamic segments
+globs: "**/app/**,**/layouts/**"
+alwaysApply: false
+---
+
+# Next.js Routing Conventions
+
+## Framework
+
+- **Next.js 16** with App Router (`app/` directory)
+- All apps use React 19
+
+## Route Group Patterns
+
+### Dashboard (`apps/dashboard`)
+```
+app/
+  (auth)/           # Auth pages (login, register, callback)
+  (stores)/         # Store selection
+  (account)/        # User account settings
+  (dashboard)/
+    [storeId]/      # Store-scoped routes
+      (main)/       # Primary dashboard sections
+        collections/, products/, orders/, marketing/, settings/ ...
+      (builder)/    # Website builder
+  invite/           # Store invite acceptance
+```
+
+### Admin (`apps/admin`)
+```
+app/
+  (auth)/           # Admin login
+  (dashboard)/      # Admin panel (blogs, products, clients, etc.)
+```
+
+### Ecommerce (`apps/ecommerce`)
+```
+app/
+  (zaher)/          # Marketing/landing pages
+  (marketplace)/    # Marketplace browse
+  domains/
+    [domain]/       # Multi-tenant storefront per domain
+      (auth)/, (main)/, (profile)/
+```
+
+## Layout Pattern
+
+Feature UI lives in `layouts/` folders, not in `app/` route files. Route pages are thin wrappers:
+
+```typescript
+// app/(dashboard)/[storeId]/(main)/collections/new/page.tsx
+import { CollectionForm } from "@/layouts/collections/collection-form/collection-form";
+
+export default function NewCollectionPage() {
+  return <CollectionForm />;
+}
+```
+
+Heavy logic, forms, and data fetching live in `layouts/<domain>/`:
+
+```
+layouts/
+  collections/
+    collection-form/    # Form feature folder (see form-patterns rule)
+    collection-list/    # List/table feature
+  products/
+  orders/
+  ...
+```
+
+## Dynamic Segments
+
+- `[storeId]` — store context in dashboard (provided via `StoreProvider`)
+- `[domain]` — multi-tenant storefront in ecommerce
+- Standard Next.js patterns: `[id]`, `[slug]`, etc.
+
+## i18n
+
+- `next-intl` for dashboard only
+- Locale resolved from `locale` cookie with fallback `en`
+- Supports `en` and `ar` (Arabic, RTL)
+- Translations loaded in root layout from `messages/${locale}/index`
+- Use `useTranslations("namespace")` in client components
+- Root layout sets `dir` attribute for RTL
+
+## Rules
+
+1. Keep `app/` route files thin — delegate to `layouts/` for feature code
+2. Use route groups `(group)` to organize without affecting URL structure
+3. Server components by default; add `"use client"` only when needed
+4. Data fetching in server components/layouts, pass as props
+5. Use `revalidatePath()` / `revalidateTag()` for cache invalidation after mutations

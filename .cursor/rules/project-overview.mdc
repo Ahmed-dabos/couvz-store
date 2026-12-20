@@ -1,0 +1,69 @@
+---
+description: Zaher monorepo structure, apps, packages, and tech stack overview
+alwaysApply: true
+---
+
+# Zaher Project Overview
+
+## Monorepo Setup
+
+- **Package manager:** pnpm (v10.4+) with `pnpm-workspace.yaml`
+- **Task runner:** Turborepo (`turbo.json`)
+- **Workspaces:** `apps/*` and `packages/*`
+- **Node:** >=20
+- **Linter/formatter:** Biome (extends `ultracite/core`), configured in `biome.jsonc`
+
+## Apps
+
+| App | Port | Framework | Purpose |
+|-----|------|-----------|---------|
+| `apps/ecommerce` | 3000 | Next.js 16, React 19 | Public storefront, multi-tenant via `[domain]` |
+| `apps/dashboard` | 3001 | Next.js 16, React 19 | Vendor dashboard, store-scoped via `[storeId]` |
+| `apps/admin` | 3003 | Next.js 16, React 19 | Internal admin panel |
+| `apps/backend` | 3005 | Next.js 16 + Hono | REST API (webhooks, crons, emails, v1) |
+
+## Packages
+
+| Package | Purpose |
+|---------|---------|
+| `@zaher/ui` | Shared UI: Radix/shadcn components, TipTap editor, forms, Tailwind v4 globals |
+| `@zaher/db` | Drizzle ORM + PostgreSQL (Supabase). Schema in `src/drizzle/schema.ts` |
+| `@zaher/libs` | Shared utils: `handleServerActionError`, upload helpers, Redis (Upstash) |
+| `@zaher/types` | Shared TypeScript types and Zod utilities |
+| `@zaher/constants` | App-wide constants, exports `./email-translations`, `./urls` |
+| `@zaher/hooks` | Shared React hooks (e.g. `use-debounce`) |
+| `@zaher/email` | React Email templates |
+| `@zaher/jobs` | Trigger.dev background jobs |
+| `@zaher/integrations` | External integrations (Google, Zoom, etc.) |
+| `@zaher/website-builder` | Page builder registry and block components |
+| `@zaher/typescript-config` | Shared TS configs: `base.json`, `nextjs.json`, `react-library.json` |
+
+## Core Tech Stack
+
+- **Auth:** Supabase Auth (`@supabase/ssr`)
+- **DB/ORM:** Drizzle ORM with PostgreSQL (Supabase Postgres)
+- **Forms:** react-hook-form + Zod (`@hookform/resolvers/zod`)
+- **Server data:** TanStack React Query v5
+- **Client state:** Zustand (for UI/builder stores)
+- **Styling:** Tailwind CSS v4 + `tailwind-merge` + `class-variance-authority` + `clsx`
+- **i18n:** next-intl (dashboard only), locale from cookie, supports `en`/`ar` with RTL
+- **Theming:** next-themes
+- **Background jobs:** Trigger.dev (`@zaher/jobs`)
+- **Deployment:** Vercel (Hono via `hono/vercel`)
+
+## Import Conventions
+
+```typescript
+// Shared packages — use package name
+import { db, collections } from "@zaher/db";
+import { handleServerActionError } from "@zaher/libs";
+import { Button } from "@zaher/ui/components/button";
+import { Form, FormField } from "@zaher/ui/components/form";
+import type { Store } from "@zaher/db/types";
+import { ROOT_DOMAIN } from "@zaher/constants/urls";
+
+// App-local — use @ alias
+import { getAuthenticatedContext } from "@/actions";
+import { createSupabaseServerClient } from "@/supabase/server";
+import { useStore } from "@/providers/store-provider";
+```

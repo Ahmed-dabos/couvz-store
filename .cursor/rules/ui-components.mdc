@@ -1,0 +1,59 @@
+---
+description: UI component conventions — @zaher/ui imports, Tailwind v4, styling patterns
+globs: "**/*.tsx"
+alwaysApply: false
+---
+
+# UI Component Conventions
+
+## Package: `@zaher/ui`
+
+Shared UI library with Radix/shadcn-style components, TipTap rich editor, and form primitives.
+
+## Import Patterns
+
+```typescript
+// Components — import from specific subpath, not barrel
+import { Button } from "@zaher/ui/components/button";
+import { Card, CardContent, CardHeader } from "@zaher/ui/components/card";
+import { Form, FormField, FormControl, FormItem, FormLabel, TranslatedFormMessage } from "@zaher/ui/components/form";
+import { Input } from "@zaher/ui/components/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@zaher/ui/components/select";
+
+// TipTap editor
+import { MinimalTiptapEditor } from "@zaher/ui/tiptap";
+
+// Icons — use lucide-react directly
+import { LoaderCircle, X, Plus } from "lucide-react";
+
+// Utils
+import { cn } from "@/lib/utils"; // Each app has its own cn re-export
+```
+
+## Styling
+
+- **Tailwind CSS v4** — global styles in `@zaher/ui/globals.css`
+- Use `cn()` (from `clsx` + `tailwind-merge`) for conditional classes
+- Use `class-variance-authority` (cva) for component variants
+- RTL support: use `ltr:` and `rtl:` Tailwind prefixes (e.g., `ltr:-right-3 rtl:-left-3`)
+- Theming via CSS variables and `next-themes`
+
+## App-Local Components
+
+Each app has its own `components/` folder for app-specific components:
+
+```
+apps/<app>/components/
+  ├── inputs/          # Form inputs: FormInput, FormTextarea, StudioUploader, etc.
+  ├── shared/          # Shared UI pieces: FormsSeo, etc.
+  ├── data-table/      # Table components (admin uses @tanstack/react-table)
+  └── icons/           # App-specific icons
+```
+
+## Rules
+
+1. Import from `@zaher/ui/components/<name>`, not from a barrel index
+2. Use `cn()` for all conditional className logic
+3. Support RTL with `ltr:`/`rtl:` prefixes, never hardcode left/right
+4. Forms always use `@zaher/ui/components/form` primitives wrapping react-hook-form
+5. Loading states: use `LoaderCircle` with `animate-spin`, disable submit button during `formState.isSubmitting`

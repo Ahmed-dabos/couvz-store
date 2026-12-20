@@ -1,0 +1,67 @@
+---
+description: Backend API conventions — Hono routes, middleware, error handling
+globs: "apps/backend/**"
+alwaysApply: false
+---
+
+# Backend API Conventions (Hono)
+
+## Architecture
+
+- **Framework:** Hono 4, mounted at `/api` via `hono/vercel`
+- **Entry:** `apps/backend/app/api/[[...route]]/route.ts` — exports HTTP methods via `handle(app)`
+- **Routes:** `apps/backend/routes/index.ts` mounts subrouters
+
+## Route Structure
+
+```
+apps/backend/routes/
+  ├── index.ts          # Main router, mounts all subrouters
+  ├── emails/           # /api/emails
+  ├── webhooks/         # /api/webhooks
+  ├── crons/            # /api/crons
+  ├── stores/           # /api/stores
+  └── api/v1/           # /api/v1 — versioned public API
+```
+
+## Creating a New Route
+
+```typescript
+import { Hono } from "hono";
+
+const route = new Hono();
+
+route.get("/", async (c) => {
+  // handler logic
+  return c.json({ data: result });
+});
+
+route.post("/", async (c) => {
+  const body = await c.req.json();
+  // validate + process
+  return c.json({ success: true });
+});
+
+export default route;
+```
+
+Mount in `routes/index.ts`:
+```typescript
+routes.route("/new-feature", newFeatureRoutes);
+```
+
+## Middleware
+
+Located in `apps/backend/middleware/`:
+
+- `authMiddleware` — Bearer token auth
+- `roleMiddleware` — role-based access
+- `supabaseWebhookAuth` — webhook signature verification
+
+## Rules
+
+1. Use Hono's context (`c`) for request/response — `c.req.json()`, `c.json()`, `c.text()`
+2. Global CORS is configured at the app level
+3. Validate request bodies with Zod before processing
+4. This app is API-only — no React UI components here
+5. Runtime is `nodejs` (not edge)

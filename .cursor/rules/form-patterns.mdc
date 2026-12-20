@@ -1,0 +1,91 @@
+---
+description: Form feature conventions — file structure, Zod schemas, react-hook-form, server actions
+globs: "**/*-form/**,**/*-form.*"
+alwaysApply: false
+---
+
+# Form Feature Conventions
+
+Every form feature lives in a folder with 5 sibling files following this naming pattern:
+
+```
+layouts/<domain>/<feature>-form/
+  ├── <feature>-form.dto.ts        # Zod schema + inferred type
+  ├── <feature>-form.constants.ts  # Default values
+  ├── <feature>-form.tsx           # "use client" React component
+  ├── <feature>-form.libs.tsx      # Submit handler with toast logic
+  └── <feature>-form.server.ts     # "use server" actions (add/edit)
+```
+
+## 1. DTO (`*.dto.ts`)
+
+Define the Zod schema and export the inferred type:
+
+```typescript
+import { z } from "zod";
+
+export const collectionsFormSchema = z.object({
+  name: z.string().min(5, { message: "..." }),
+  description: z.string().optional().nullable(),
+  image: z.string().optional().nullable(),
+});
+
+export type CollectionsFormValues = z.infer<typeof collectionsFormSchema>;
+```
+
+## 2. Constants (`*.constants.ts`)
+
+Export default form values typed with the form values type:
+
+```typescript
+import type { CollectionsFormValues } from "./collection-form.dto";
+
+export const COLLECTIONS_DEFAULTS: CollectionsFormValues = {
+  name: "",
+  description: "",
+  image: "",
+};
+```
+
+## 3. Component (`*.tsx`)
+
+- `"use client"` directive
+- `useForm<T>` with `zodResolver(schema)` and `defaultValues` from constants or `initialData`
+- Use `@zaher/ui` form primitives: `Form`, `FormField`, `FormControl`, `FormItem`, `FormLabel`, `TranslatedFormMessage`
+- App-local inputs: `FormInput`, `FormTextarea`, `StudioUploader`, etc. from `@/components/inputs/`
+- Permission checks via `useCan()` hook (dashboard)
+- Unsaved changes guard via `useUnsavedChanges(isDirty)`
+- Submit calls the libs function, not the server action directly
+
+## 4. Libs (`*.libs.tsx`)
+
+Bridges UI and server actions with toast feedback:
+
+```typescript
+import { toast } from "sonner";
+import { addAction, editAction } from "./<feature>-form.server";
+
+export async function submitForm({ formData, t, id, storeId }): Promise<boolean> {
+  const isUpdate = !!id;
+  const toastId = "<feature>-toast";
+  toast.loading(isUpdate ? t("loadingUpdate") : t("loadingAdd"), { id: toastId });
+
+  const result = await (isUpdate ? editAction(...) : addAction(...));
+  if (!result.success) {
+    toast.error(result.error || t("error"), { id: toastId });
+    return false;
+  }
+  toast.success(t("success"), { id: toastId });
+  return true;
+}
+```
+
+## 5. Server Action (`*.server.ts`)
+
+- `"use server"` directive at top
+- Validate with `schema.parse(formData)`
+- Get user via `getAuthenticatedContext()` (dashboard) or `createSupabaseServerClient()` (admin)
+- Use Drizzle `db.transaction()` for multi-table writes
+- Return `{ data, success: true, error: null }` on success
+- Catch errors with `handleServerActionError(error)` from `@zaher/libs`
+- Call `revalidatePath()` after edits

@@ -1,0 +1,94 @@
+[
+  { "iso2": "C", "name": "Cairo", "native": "القاهرة", "shippingCost": 80 },
+  { "iso2": "GZ", "name": "Giza", "native": "الجيزة", "shippingCost": 80 },
+  {
+    "iso2": "KB",
+    "name": "Qalyubia",
+    "native": "القليوبية",
+    "shippingCost": 100
+  },
+  {
+    "iso2": "ALX",
+    "name": "Alexandria",
+    "native": "الإسكندرية",
+    "shippingCost": 100
+  },
+  { "iso2": "GH", "name": "Gharbia", "native": "الغربية", "shippingCost": 100 },
+  {
+    "iso2": "DK",
+    "name": "Dakahlia",
+    "native": "الدقهلية",
+    "shippingCost": 100
+  },
+  {
+    "iso2": "SHR",
+    "name": "Sharqia",
+    "native": "الشرقية",
+    "shippingCost": 100
+  },
+  {
+    "iso2": "MNF",
+    "name": "Monufia",
+    "native": "المنوفية",
+    "shippingCost": 100
+  },
+  { "iso2": "BH", "name": "Beheira", "native": "البحيرة", "shippingCost": 100 },
+  { "iso2": "DT", "name": "Damietta", "native": "دمياط", "shippingCost": 100 },
+  {
+    "iso2": "KFS",
+    "name": "Kafr El-Sheikh",
+    "native": "كفر الشيخ",
+    "shippingCost": 100
+  },
+  { "iso2": "FYM", "name": "Faiyum", "native": "الفيوم", "shippingCost": 100 },
+  {
+    "iso2": "BNS",
+    "name": "Beni Suef",
+    "native": "بني سويف",
+    "shippingCost": 100
+  },
+  {
+    "iso2": "IS",
+    "name": "Ismailia",
+    "native": "الإسماعيلية",
+    "shippingCost": 100
+  },
+  {
+    "iso2": "PTS",
+    "name": "Port Said",
+    "native": "بورسعيد",
+    "shippingCost": 100
+  },
+  { "iso2": "SUZ", "name": "Suez", "native": "السويس", "shippingCost": 100 },
+  { "iso2": "MN", "name": "Minya", "native": "المنيا", "shippingCost": 120 },
+  { "iso2": "AST", "name": "Asyut", "native": "أسيوط", "shippingCost": 120 },
+  { "iso2": "SHG", "name": "Sohag", "native": "سوهاج", "shippingCost": 120 },
+  { "iso2": "KN", "name": "Qena", "native": "قنا", "shippingCost": 120 },
+  { "iso2": "LX", "name": "Luxor", "native": "الأقصر", "shippingCost": 120 },
+  { "iso2": "ASN", "name": "Aswan", "native": "أسوان", "shippingCost": 120 },
+  {
+    "iso2": "BA",
+    "name": "Red Sea",
+    "native": "البحر الأحمر",
+    "shippingCost": 120
+  },
+  {
+    "iso2": "SIN",
+    "name": "North Sinai",
+    "native": "شمال سيناء",
+    "shippingCost": 120
+  },
+  {
+    "iso2": "JS",
+    "name": "South Sinai",
+    "native": "جنوب سيناء",
+    "shippingCost": 120
+  },
+  { "iso2": "MT", "name": "Matrouh", "native": "مطروح", "shippingCost": 120 },
+  {
+    "iso2": "WAD",
+    "name": "New Valley",
+    "native": "الوادي الجديد",
+    "shippingCost": 120
+  }
+]

@@ -1,0 +1,88 @@
+---
+description: Drizzle ORM patterns — schema, queries, imports, transactions
+globs: "**/*.server.ts,**/drizzle/**,packages/db/**"
+alwaysApply: false
+---
+
+# Database Conventions (Drizzle ORM)
+
+## Package: `@zaher/db`
+
+- Schema: `packages/db/src/drizzle/schema.ts` (single large schema file)
+- Relations: `packages/db/src/drizzle/relations.ts`
+- Types: exported via `@zaher/db/types`
+- Constants: exported via `@zaher/db/constants`
+- Database instance + all tables: exported from `@zaher/db`
+
+## Imports
+
+```typescript
+import { db, collections, collectionProducts, stores } from "@zaher/db";
+import { eq, and, inArray } from "drizzle-orm";
+import type { Store } from "@zaher/db/types";
+```
+
+## Query Patterns
+
+### Select with relational queries
+
+```typescript
+const result = await db.query.stores.findMany({
+  where: (stores, { eq, and }) =>
+    and(eq(stores.userId, user.id), eq(stores.storeStatus, "active")),
+  columns: { id: true, name: true, slug: true },
+  orderBy: (stores, { asc }) => asc(stores.createdAt),
+});
+```
+
+### Insert
+
+```typescript
+const [row] = await db.insert(collections).values({ ...data }).returning();
+```
+
+### Update
+
+```typescript
+await db.update(collections).set({ ...data }).where(eq(collections.id, id));
+```
+
+### Transactions (multi-table writes)
+
+```typescript
+await db.transaction(async (tx) => {
+  const [parent] = await tx.insert(collections).values({ ... }).returning();
+  await tx.insert(collectionProducts).values(
+    products.map((pid) => ({ collectionId: parent.id, productId: pid }))
+  );
+});
+```
+
+### JSONB column updates
+
+Never SELECT-then-UPDATE a JSONB column. Use `jsonbMerge` or `jsonbMergeAtKey` from `@zaher/libs` for a single atomic UPDATE.
+
+- `jsonbMerge(column, value)` — merge at root level, preserves existing keys
+- `jsonbMergeAtKey(column, key, value)` — merge at a specific nested key
+
+```typescript
+import { jsonbMerge, jsonbMergeAtKey } from "@zaher/libs";
+
+// Root-level merge
+await db.update(stores).set({
+  seo: jsonbMerge(stores.seo, { metaTags: [{ name: "verification", content }] }),
+}).where(eq(stores.id, id));
+
+// Nested key merge
+await db.update(stores).set({
+  taxInfo: jsonbMergeAtKey(stores.taxInfo, "invoice", { enabled: true, city: "Riyadh" }),
+}).where(eq(stores.id, id));
+```
+
+## Rules
+
+1. Always use `db.transaction()` for writes that touch multiple tables
+2. Use relational queries (`db.query.tableName`) for reads with relations
+3. Use `returning()` when you need the inserted/updated row
+4. Import table references directly: `import { collections } from "@zaher/db"`
+5. Schema changes go in `packages/db/src/drizzle/schema.ts`, then run `pnpm db:push` or `pnpm db:generate`

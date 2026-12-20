@@ -1,0 +1,58 @@
+---
+description: Authentication patterns — Supabase Auth, middleware, proxy, session handling
+globs: "**/supabase/**,**/proxy.ts,**/auth/**,**/middleware.*"
+alwaysApply: false
+---
+
+# Auth Conventions (Supabase)
+
+## Architecture
+
+- **Provider:** Supabase Auth via `@supabase/ssr` and `@supabase/supabase-js`
+- **Client-side:** `@/supabase/client.ts` — browser Supabase client
+- **Server-side:** `@/supabase/server.ts` — `createSupabaseServerClient()` with cookie handling
+- **Middleware:** `@/supabase/middleware.ts` — `updateSession()` for cookie refresh
+- **Entry:** `proxy.ts` at app root — wired as Next.js middleware
+
+## Per-App Auth
+
+### Dashboard (`apps/dashboard`)
+- Store-scoped: user must own or be a member of the store
+- `getAuthenticatedContext()` from `@/actions` — returns `{ user, supabase }`
+- `getStoreMemberAccess()` — returns role, permissions, `isOwner`, `isAdmin`
+- `useCan()` hook for client-side permission checks (e.g., `can("collections.update")`)
+- `useStore()` context provides `user`, `store`, `member` data
+- Invite flow: `invite_token` / `invite_store_id` cookies in middleware
+
+### Admin (`apps/admin`)
+- Role check: `user_metadata.role === "admin"` in middleware
+- Redirects non-admins to `/auth`
+
+### Ecommerce (`apps/ecommerce`)
+- Customer-facing auth for profile/checkout
+- Multi-tenant: domain-based store resolution
+
+## Middleware Flow (`proxy.ts`)
+
+```typescript
+import { updateSession } from "@/supabase/middleware";
+
+export async function proxy(request: NextRequest) {
+  const response = await updateSession(request);
+  // locale detection from cookie/header
+  // referral code handling
+  return response;
+}
+
+export const config = {
+  matcher: ["/((?!api/|_next/static|_next/image|favicon.ico|...).*)" ],
+};
+```
+
+## Rules
+
+1. Always use `createSupabaseServerClient()` in server contexts, never instantiate directly
+2. In server actions, get user via `getAuthenticatedContext()` — it throws if unauthenticated
+3. Cookie domain uses `ROOT_DOMAIN` from `@zaher/constants/urls` in production
+4. Never expose the Supabase service role key to client code
+5. Permission checks: server-side in actions, client-side via `useCan()` hook
